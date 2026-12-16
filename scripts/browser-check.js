@@ -23,6 +23,11 @@ try {
   await page.getByText('Database connected').waitFor({timeout:20000});
   await page.getByRole('heading',{name:'Roster overview'}).waitFor();
   await page.screenshot({path:'artifacts/overview.png'});
+  await page.locator('[data-act="generate"]').click();
+  await page.locator('#modal-form button[type="submit"]').click();
+  await page.locator('[data-act="duty"]').first().click();
+  await page.getByRole('heading',{name:'Review duty'}).waitFor();
+  await page.locator('#dialog [data-act="close"]').first().click();
   await page.locator('a[href="#/calendar"]').click();
   await page.locator('[data-change="filter-type"]').selectOption('pod');
   await page.getByRole('heading',{name:'Monthly schedule'}).waitFor();

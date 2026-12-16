@@ -2,7 +2,9 @@
 
 **To** ozair.shaikh@datastraw.in, aryan.jaiswal@datastraw.in
 
-**CC** talent@datastraw.in
+**CC** Verify the talent team address before sending. The assessment displays
+`talent@datastraw` and its embedded link points to
+`aryan.jaiswal@datastraw.in`.
 
 **Subject** Smart Roster Management System Assignment - Devesh Pillai
 
