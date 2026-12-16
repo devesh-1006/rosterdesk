@@ -1,0 +1,8 @@
+{
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/workspace.js": { "maxDuration": 30 }
+  }
+}

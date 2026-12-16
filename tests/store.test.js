@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {openDatabase} from '../server/sqlite.js';
+import {handleApi} from '../server/store.js';
+import {makeSeed} from '../src/seed.js';
+import {generateRoster} from '../src/core.js';
+test('database persists ordered records, isolates workspaces and rejects stale writes',async()=>{
+  const db=openDatabase(':memory:'),data=makeSeed(),month='2027-01';
+  data.rosters[month]=generateRoster(data,month);
+  const key='a'.repeat(64), other='b'.repeat(64);
+  const req=(method,key,body)=>new Request('http://localhost/api/workspace',{method,headers:{Authorization:'Bearer '+key},...(body?{body:JSON.stringify(body)}:{})});
+  const save=(revision,workspaceKey=key)=>handleApi(req('PUT',workspaceKey,{revision,workspace:{data,month}}),db);
+  assert.equal((await save(0)).status,200);
+  let result=await handleApi(req('GET',key),db);
+  const payload=await result.json();
+  assert.equal(payload.revision,1);
+  assert.deepEqual(payload.workspace.data.employees.map(e=>e.id),data.employees.map(e=>e.id));
+  assert.equal((await handleApi(req('GET',other),db)).status,404);
+  assert.equal((await save(0)).status,409);
+  assert.equal((await save(1)).status,200);
+  assert.equal((await save(1)).status,409);
+  assert.equal((await save(0,other)).status,200);
+  assert.equal((await handleApi(req('GET','invalid'),db)).status,401);
+  result=await handleApi(req('GET',key),db);
+  assert.equal((await result.json()).revision,2);
+  db.close();
+});
