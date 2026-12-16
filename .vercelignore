@@ -1,0 +1,10 @@
+.git
+.tools
+.data
+.vercel
+.env*
+artifacts
+demo
+tests
+node_modules
+dist
