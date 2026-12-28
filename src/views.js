@@ -42,23 +42,40 @@ function kpi(label,value,note,ic,color='') {
   return '<div class="kpi"><div class="kpi-top"><span class="kpi-label">'+esc(label)+'</span><span class="metric-icon '+color+'">'+icon(ic,19)+'</span></div><div class="kpi-value">'+esc(value)+'</div><div class="kpi-note">'+esc(note)+'</div></div>';
 }
 function chart(s) {
-  const dates=monthDates(s.month);
-  const values=weekdays.map((_,w)=>{
-    const ds=dates.filter(d=>weekday(d)===w);
-    return ds.length?ds.reduce((n,d)=>n+Object.values(s.roster.duties[d]||{}).filter(b=>b.length).length,0)/ds.length:0;
+  const dates = monthDates(s.month);
+  const data = weekdays.map((day,w) => {
+    const days = dates.filter(d => weekday(d) === w);
+    const average = count => days.reduce((n,date) => n+count(date),0)/days.length;
+    return {
+      day,
+      available: average(date => s.data.employees.filter(e => !unavailable(s.data,e,date,s.roster.restDays)).length),
+      scheduled: average(date => Object.values(s.roster.duties[date] || {}).filter(b => b.length).length)
+    };
   });
-  const max=Math.max(10,Math.ceil(Math.max(...values)/10)*10);
-  return '<section class="card chart-card"><div class="card-head"><div><h2>Staffing distribution</h2><p class="muted">Average scheduled employees by weekday</p></div><span class="chart-key"><i class="key-square"></i> Scheduled</span></div>'+
-    '<div class="chart" role="img" aria-label="'+esc(values.map((v,i)=>weekdays[i]+': '+v.toFixed(1)).join(', '))+'"><div class="chart-y">'+[max,max*.75,max*.5,max*.25,0].map(v=>'<span>'+Math.round(v)+'</span>').join('')+'</div>'+
-    '<div class="chart-plot"><div class="gridlines"><span></span><span></span><span></span><span></span><span></span></div>'+
-    values.map((v,i)=>'<div class="bar-col"><div class="bar '+(i>4?'alt':'')+'" style="height:'+Math.max(0,v/max*100)+'%" title="'+esc(weekdays[i]+': '+v.toFixed(1)+' staff')+'"><span class="bar-count">'+v.toFixed(1)+'</span><span class="bar-label">'+weekdays[i].slice(0,3)+'</span></div></div>').join('')+'</div></div></section>';
+  const max = Math.max(4,Math.ceil(Math.max(...data.flatMap(d=>[d.available,d.scheduled]))/4)*4);
+  const series = ['available','scheduled'];
+  const description = data.map(d=>d.day+': '+d.available.toFixed(1)+' available, '+d.scheduled.toFixed(1)+' scheduled').join('; ');
+  return `<section class="card chart-card">
+    <div class="card-head"><div><h2>Staffing distribution</h2><p class="muted">Average headcount by weekday</p></div></div>
+    <div class="chart" role="img" aria-label="${esc(description)}">
+      <div class="chart-y">${[4,3,2,1,0].map(n=>'<span>'+n*max/4+'</span>').join('')}</div>
+      <div class="chart-plot">
+        <div class="gridlines"><span></span><span></span><span></span><span></span><span></span></div>
+        ${data.map(d=>`<div class="bar-col" title="${esc(d.day)} · ${d.available.toFixed(1)} available · ${d.scheduled.toFixed(1)} scheduled">
+          ${series.map(key=>`<div class="bar ${key}" style="height:${100*d[key]/max}%"></div>`).join('')}
+          <span class="bar-label">${esc(d.day.slice(0,3))}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="series-key"><span>Available</span><span>Scheduled</span></div>
+  </section>`;
 }
 function readiness(s,v,m) {
   const ok=!m.errors, published=s.roster.status==='published';
   const row=(label,n)=>'<div class="check-row">'+icon(n?'alert':'checkCircle',17).replace('class="icon"','class="icon '+(n?'failed':'')+'"')+esc(label)+(n?' · '+n:'')+'</div>';
   return '<section class="card readiness"><div class="readiness-title"><h2>Roster readiness</h2>'+pill(published?'Published':ok?'Ready':'Needs review',ok?'good':'warn')+'</div>'+
-    '<div class="readiness-line"><span style="width:'+m.percent+'%"></span></div><div class="check-list">'+
-    row('Coverage requirements',m.gaps)+row('Availability & weekly offs',m.availability)+row('Overlapping duties',m.overlaps)+'</div>'+
+    '<div class="review-body"><div class="coverage-ring" style="--filled:'+m.percent+'%"><div><strong>'+m.percent+'%</strong>Coverage</div></div><div class="check-list">'+
+    row('Coverage requirements',m.gaps)+row('Availability & weekly offs',m.availability)+row('Overlapping duties',m.overlaps)+'</div></div>'+
     (ok?button(published?'Published for this month':'Publish roster','publish',{icon:'check',class:!published?'primary':'',disabled:published}):
       button('Review conflicts','open-coverage',{icon:'alert',class:'primary'}))+'</section>';
 }
@@ -111,12 +128,12 @@ function schedule(s,preview=false) {
 }
 export function overview(s,v) {
   const m=metrics(v), actions=monthPicker(s.month)+button('Generate roster','generate',{icon:'refresh',class:'primary'});
-  return heading('Workforce planning','Roster overview','Plan staffing and coverage across your operations.',actions)+
+  return heading('Workforce planning','Roster overview','Check team capacity and resolve gaps before publishing.',actions)+
     '<div class="kpis">'+kpi('Team members',s.data.employees.length,s.data.pods.length+' operational pods','people','blue')+
     kpi('Brands',s.data.brands.length,s.data.processes.length+' active processes','building','purple')+
     kpi('Coverage',m.percent+'%',m.filled.toLocaleString()+' of '+m.required.toLocaleString()+' required seats','shield')+
     kpi('Open conflicts',m.errors,m.errors?'Review before publishing':'All mandatory checks passed','alert',m.errors?'amber':'')+'</div>'+
-    '<div class="dashboard-grid">'+chart(s)+readiness(s,v,m)+'</div>'+schedule(s,true);
+    '<div class="dashboard-grid">'+readiness(s,v,m)+chart(s)+'</div>'+schedule(s,true);
 }
 export function calendar(s) {
   const groups={pod:s.data.pods,brand:s.data.brands,process:s.data.processes,employee:s.data.employees};
@@ -147,4 +164,5 @@ export function coverage(s,v) {
     (rows.map(r=>'<tr><td><strong>'+esc(nameOf(s.data.brands,r.brandId))+'</strong></td><td>'+esc(nameOf(s.data.processes,r.processId))+'</td><td>'+r.required+'</td><td>'+r.actual+'</td><td>'+pill(r.actual>=r.required?'Covered':'Gap',r.actual>=r.required?'good':'bad')+'</td></tr>').join('')||
       '<tr><td colspan="5">No processes operate on this date.</td></tr>')+'</tbody></table></div></section>';
 }
+
 

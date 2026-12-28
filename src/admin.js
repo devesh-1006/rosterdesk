@@ -1,6 +1,6 @@
 import {weekdays,allDays} from './seed.js';
 import {icon} from './icons.js';
-import {esc,button,pill,nameOf,options,heading,dateName} from './ui.js';
+import {esc,button,pill,nameOf,options,heading,dateName,initials} from './ui.js';
 const labels={employees:'Employees',brands:'Brands',processes:'Processes',pods:'Pods',assignments:'Assignments',rules:'Coverage rules',holidays:'Holidays',absences:'Absences'};
 const singular={employees:'employee',brands:'brand',processes:'process',pods:'pod',assignments:'assignment',rules:'coverage rule',holidays:'holiday',absences:'absence'};
 export const teamTabs=['employees','brands','processes','pods','assignments'];
@@ -91,7 +91,7 @@ function dayText(days) {
 function tableData(kind,d) {
   const n=(list,id)=>esc(nameOf(d[list],id));
   switch(kind) {
-    case 'employees': return {head:['Employee','Pod','Weekly off','Availability'],row:e=>['<strong>'+esc(e.name)+'</strong>',n('pods',e.podId),e.weeklyOff===-1?'Flexible':weekdays[e.weeklyOff],esc(dayText(e.days))]};
+    case 'employees': return {head:['Employee','Pod','Weekly off','Availability'],row:e=>['<div class="person"><span class="avatar">'+esc(initials(e.name))+'</span><strong>'+esc(e.name)+'</strong></div>',pill(nameOf(d.pods,e.podId),'teal'),e.weeklyOff===-1?'Flexible':weekdays[e.weeklyOff],esc(dayText(e.days))]};
     case 'brands': return {head:['Brand','Pod','Operating days','Holidays'],row:b=>['<strong>'+esc(b.name)+'</strong>',n('pods',b.podId),esc(dayText(b.days)),pill(b.holidaysOpen?'Open':'Closed',b.holidaysOpen?'teal':'')]};
     case 'processes': return {head:['Process','Code'],row:p=>['<strong>'+esc(p.name)+'</strong>',esc(p.short)]};
     case 'pods': return {head:['Pod','Pod lead','Members'],row:p=>['<strong>'+esc(p.name)+'</strong>',n('employees',p.leadId),d.employees.filter(e=>e.podId===p.id).length]};
@@ -123,3 +123,4 @@ export function adminPage(s) {
     '<div class="inline-actions">'+button('Export backup','backup',{icon:'download',class:'small'})+button('Import','import',{icon:'upload',class:'small'})+
     button('Reset demo','reset',{class:'small danger'})+'</div></div></section>';
 }
+
