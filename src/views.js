@@ -51,7 +51,7 @@ function chart(s) {
   return '<section class="card chart-card"><div class="card-head"><div><h2>Staffing distribution</h2><p class="muted">Average scheduled employees by weekday</p></div><span class="chart-key"><i class="key-square"></i> Scheduled</span></div>'+
     '<div class="chart" role="img" aria-label="'+esc(values.map((v,i)=>weekdays[i]+': '+v.toFixed(1)).join(', '))+'"><div class="chart-y">'+[max,max*.75,max*.5,max*.25,0].map(v=>'<span>'+Math.round(v)+'</span>').join('')+'</div>'+
     '<div class="chart-plot"><div class="gridlines"><span></span><span></span><span></span><span></span><span></span></div>'+
-    values.map((v,i)=>'<div class="bar-col"><div class="bar '+(i>4?'alt':'')+'" style="height:'+Math.max(0,v/max*100)+'%" title="'+esc(weekdays[i]+': '+v.toFixed(1)+' staff')+'"><span class="bar-label">'+weekdays[i].slice(0,3)+'</span></div></div>').join('')+'</div></div></section>';
+    values.map((v,i)=>'<div class="bar-col"><div class="bar '+(i>4?'alt':'')+'" style="height:'+Math.max(0,v/max*100)+'%" title="'+esc(weekdays[i]+': '+v.toFixed(1)+' staff')+'"><span class="bar-count">'+v.toFixed(1)+'</span><span class="bar-label">'+weekdays[i].slice(0,3)+'</span></div></div>').join('')+'</div></div></section>';
 }
 function readiness(s,v,m) {
   const ok=!m.errors, published=s.roster.status==='published';
@@ -147,3 +147,4 @@ export function coverage(s,v) {
     (rows.map(r=>'<tr><td><strong>'+esc(nameOf(s.data.brands,r.brandId))+'</strong></td><td>'+esc(nameOf(s.data.processes,r.processId))+'</td><td>'+r.required+'</td><td>'+r.actual+'</td><td>'+pill(r.actual>=r.required?'Covered':'Gap',r.actual>=r.required?'good':'bad')+'</td></tr>').join('')||
       '<tr><td colspan="5">No processes operate on this date.</td></tr>')+'</tbody></table></div></section>';
 }
+
